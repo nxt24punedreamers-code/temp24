@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pitch Starter Pack - AI Agent</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #232F3E;
+            --accent: #FF9900;
+            --accent-dark: #E88B00;
+            --bg: #ffffff;
+            --bg-secondary: #f8f9fa;
+            --text-primary: #202122;
+            --text-secondary: #65676b;
+            --border: #d0d0d0;
+            --success: #22c55e;
+            --warning: #eab308;
+            --error: #ef4444;
+            --shadow: 0 4px 12px rgba(0,0,0,0.08);
+            --shadow-lg: 0 8px 24px rgba(0,0,0,0.12);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #f5f5f5 0%, #fafafa 100%);
+            color: var(--text-primary);
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .container {
+            display: flex;
+            height: 100vh;
+            gap: 0;
+        }
+
+        /* =================== SIDEBAR =================== */
+        .sidebar {
+            width: 280px;
+            background: var(--primary);
+            color: #e9edf2;
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            border-right: 1px solid rgba(255,255,255,0.1);
+            overflow-y: auto;
+        }
+
+        .sidebar-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .sidebar-logo {
+            width: 32px;
+            height: 32px;
+            background: var(--accent);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: white;
+            font-size: 18px;
+        }
+
+        .sidebar-title {
+            font-weight: 600;
+            font-size: 16px;
+        }
+
+        .new-chat-btn {
+            width: 100%;
+            padding: 12px 16px;
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-bottom: 20px;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .new-chat-btn:hover {
+            background: var(--accent-dark);
+            box-shadow: 0 2px 8px rgba(255,153,0,0.3);
+        }
+
+        .history-section {
+            flex: 1;
+        }
+
+        .history-label {
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            color: #a9b4c2;
+            margin-bottom: 12px;
+        }
+
+        .history-item {
+            padding: 12px;
+            margin-bottom: 8px;
+            background: rgba(255,255,255,0.08);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.2s;
+            border-left: 3px solid transparent;
+        }
+
+        .history-item:hover {
+            background: rgba(255,255,255,0.12);
+            border-left-color: var(--accent);
+        }
+
+        .history-item.active {
+            background: var(--accent);
+            border-left-color: var(--accent);
+        }
+
+        /* =================== MAIN CHAT =================== */
+        .main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: var(--bg);
+        }
+
+        .header {
+            padding: 16px 32px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: white;
+        }
+
+        .header-title {
+            font-weight: 600;
+            font-size: 18px;
+            color: var(--text-primary);
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 12px;
+        }
+
+        .btn-secondary {
+            padding: 8px 16px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .btn-secondary:hover {
+            background: #f0f0f0;
+            border-color: #999;
+        }
+
+        /* =================== CHAT AREA =================== */
+        .chat-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px 32px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            background: var(--bg);
+        }
+
+        .chat-area.empty {
+            align-items: center;
+            justify-content: center;
+            gap: 32px;
+        }
+
+        .empty-state {
+            text-align: center;
+            color: var(--text-secondary);
+        }
+
+        .empty-icon {
+            font-size: 64px;
+            margin-bottom: 16px;
+        }
+
+        .empty-title {
+            font-size: 24px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+        }
+
+        .message {
+            display: flex;
+            gap: 12px;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.user {
+            justify-content: flex-end;
+        }
+
+        .message-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+
+        .message.user .message-avatar {
+            background: #e0e7ff;
+            color: #4f46e5;
+        }
+
+        .message.assistant .message-avatar {
+            background: var(--accent);
+            color: white;
+        }
+
+        .message-content {
+            max-width: 70%;
+            padding: 12px 16px;
+            border-radius: 12px;
+            line-height: 1.5;
+            font-size: 15px;
+        }
+
+        .message.user .message-content {
+            background: var(--primary);
+            color: white;
+            border-radius: 20px 20px 4px 20px;
+        }
+
+        .message.assistant .message-content {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            border-radius: 20px 20px 20px 4px;
+            border: 1px solid var(--border);
+        }
+
+        /* =================== AGENT PROGRESS =================== */
+        .agent-status {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px;
+            margin: 8px 0;
+        }
+
+        .agent-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .agent-icon {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 12px;
+        }
+
+        .agent-icon.running {
+            background: var(--warning);
+            color: white;
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+
+        .agent-icon.done {
+            background: var(--success);
+            color: white;
+        }
+
+        .agent-icon.pending {
+            background: #e5e7eb;
+            color: #9ca3af;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .agent-name {
+            font-weight: 600;
+            font-size: 14px;
+            color: var(--text-primary);
+            flex: 1;
+        }
+
+        .agent-status-text {
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+
+        .agent-status.running .agent-status-text {
+            color: var(--warning);
+        }
+
+        .agent-status.done .agent-status-text {
+            color: var(--success);
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 4px;
+            background: #e5e7eb;
+            border-radius: 2px;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent), var(--accent-dark));
+            border-radius: 2px;
+            animation: load 1s ease-in-out infinite;
+        }
+
+        @keyframes load {
+            0% { width: 0%; }
+            50% { width: 100%; }
+            100% { width: 0%; }
+        }
+
+        .agent-details {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid var(--border);
+            line-height: 1.6;
+        }
+
+        /* =================== INPUT AREA =================== */
+        .input-area {
+            padding: 24px 32px;
+            border-top: 1px solid var(--border);
+            background: white;
+        }
+
+        .input-wrapper {
+            display: flex;
+            gap: 12px;
+            align-items: flex-end;
+        }
+
+        .input-box {
+            flex: 1;
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            padding: 12px 16px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            transition: all 0.2s;
+        }
+
+        .input-box:focus-within {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(255,153,0,0.1);
+        }
+
+        #chat-input {
+            flex: 1;
+            border: none;
+            background: none;
+            outline: none;
+            font-size: 15px;
+            font-family: inherit;
+            resize: none;
+            max-height: 120px;
+            color: var(--text-primary);
+        }
+
+        .upload-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 20px;
+            color: var(--text-secondary);
+            transition: all 0.2s;
+        }
+
+        .upload-btn:hover {
+            color: var(--accent);
+        }
+
+        #file-input {
+            display: none;
+        }
+
+        .send-btn {
+            padding: 10px 20px;
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            white-space: nowrap;
+        }
+
+        .send-btn:hover:not(:disabled) {
+            background: var(--accent-dark);
+            box-shadow: 0 2px 8px rgba(255,153,0,0.3);
+        }
+
+        .send-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* =================== EVIDENCE SELECTOR =================== */
+        .evidence-panel {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px;
+            margin: 8px 0;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .evidence-item {
+            display: flex;
+            gap: 10px;
+            padding: 10px;
+            margin-bottom: 8px;
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            align-items: flex-start;
+        }
+
+        .evidence-checkbox {
+            margin-top: 4px;
+            cursor: pointer;
+        }
+
+        .evidence-info {
+            flex: 1;
+        }
+
+        .evidence-title {
+            font-weight: 600;
+            font-size: 13px;
+            color: var(--text-primary);
+        }
+
+        .evidence-meta {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+
+        /* =================== SCROLLBAR =================== */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #ccc;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #999;
+        }
+
+        /* =================== RESPONSIVE =================== */
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                flex-direction: row;
+                height: auto;
+                padding: 12px;
+            }
+
+            .message-content {
+                max-width: 85%;
+            }
+
+            .chat-area {
+                padding: 16px;
+            }
+
+            .input-area {
+                padding: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- SIDEBAR -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-logo">📝</div>
+                <div class="sidebar-title">Pitch Pack AI</div>
+            </div>
+
+            <button class="new-chat-btn">
+                <span>+</span> New Pitch
+            </button>
+
+            <div class="history-section">
+                <div class="history-label">Recent</div>
+                <div class="history-item active">📄 Acme Digital - CRM</div>
+                <div class="history-item">🏪 RetailCo - Cloud</div>
+                <div class="history-item">🏢 TechCorp - Migration</div>
+                <div class="history-item">💼 FinServ - Analytics</div>
+            </div>
+        </div>
+
+        <!-- MAIN CONTENT -->
+        <div class="main">
+            <!-- HEADER -->
+            <div class="header">
+                <div class="header-title">Pitch Starter Pack - Multi-Agent RFP Analysis</div>
+                <div class="header-actions">
+                    <button class="btn-secondary">Settings</button>
+                    <button class="btn-secondary">Export</button>
+                </div>
+            </div>
+
+            <!-- CHAT AREA -->
+            <div class="chat-area empty" id="chat-area">
+                <div class="empty-state">
+                    <div class="empty-icon">🤖</div>
+                    <div class="empty-title">Upload an RFP to Get Started</div>
+                    <p style="color: var(--text-secondary); margin-top: 8px;">
+                        Our AI agents will analyze your RFP and generate a complete pitch deck
+                    </p>
+                </div>
+            </div>
+
+            <!-- INPUT AREA -->
+            <div class="input-area">
+                <div class="input-wrapper">
+                    <div class="input-box">
+                        <button class="upload-btn" id="upload-trigger">📎</button>
+                        <input type="file" id="file-input" accept=".pdf,.docx,.txt" />
+                        <input
+                            type="text"
+                            id="chat-input"
+                            placeholder="Upload an RFP or describe what you need..."
+                            style="max-height: 100px;"
+                        />
+                    </div>
+                    <button class="send-btn" id="send-btn">
+                        <span>Send</span>
+                        <span>→</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://127.0.0.1:8091';
+        const chatArea = document.getElementById('chat-area');
+        const chatInput = document.getElementById('chat-input');
+        const sendBtn = document.getElementById('send-btn');
+        const uploadBtn = document.getElementById('upload-trigger');
+        const fileInput = document.getElementById('file-input');
+
+        let sessionId = null;
+
+        // =================== UTILS ===================
+        function addMessage(text, isUser = false, isAgent = false, agentInfo = null) {
+            if (chatArea.classList.contains('empty')) {
+                chatArea.innerHTML = '';
+                chatArea.classList.remove('empty');
+            }
+
+            const message = document.createElement('div');
+            message.className = `message ${isUser ? 'user' : 'assistant'}`;
+
+            const avatar = document.createElement('div');
+            avatar.className = 'message-avatar';
+            avatar.textContent = isUser ? 'U' : (isAgent ? agentInfo?.id : 'AI');
+
+            const content = document.createElement('div');
+            content.className = 'message-content';
+            content.innerHTML = text;
+
+            if (!isUser) message.appendChild(avatar);
+            message.appendChild(content);
+            if (isUser) message.appendChild(avatar);
+
+            chatArea.appendChild(message);
+            chatArea.scrollTop = chatArea.scrollHeight;
+        }
+
+        function addAgentStatus(agentName, status = 'pending', progress = 0, details = '') {
+            if (chatArea.classList.contains('empty')) {
+                chatArea.innerHTML = '';
+                chatArea.classList.remove('empty');
+            }
+
+            const html = `
+                <div class="agent-status ${status}">
+                    <div class="agent-header">
+                        <div class="agent-icon ${status}">
+                            ${status === 'done' ? '✓' : (status === 'running' ? '⚡' : '○')}
+                        </div>
+                        <div class="agent-name">${agentName}</div>
+                        <div class="agent-status-text">${status.charAt(0).toUpperCase() + status.slice(1)}</div>
+                    </div>
+                    ${status === 'running' ? '<div class="progress-bar"><div class="progress-fill"></div></div>' : ''}
+                    ${details ? `<div class="agent-details">${details}</div>` : ''}
+                </div>
+            `;
+
+            const div = document.createElement('div');
+            div.innerHTML = html;
+            chatArea.appendChild(div.firstElementChild);
+            chatArea.scrollTop = chatArea.scrollHeight;
+        }
+
+        // =================== FILE UPLOAD ===================
+        uploadBtn.addEventListener('click', () => {
+            fileInput.click();
+        });
+
+        fileInput.addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            addMessage(`📎 Uploading <strong>${file.name}</strong>...`, true);
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                sendBtn.disabled = true;
+
+                // Show Agent 1 starting
+                addMessage('Processing your RFP with multi-agent pipeline...');
+                addAgentStatus('Agent 1: RFP Extractor', 'running', 50, 'Analyzing document structure, tables, and key information...');
+
+                // Simulate Agent 1
+                await new Promise(r => setTimeout(r, 1500));
+
+                const extractResp = await fetch(`${API_BASE}/sessions`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!extractResp.ok) throw new Error('Failed to extract RFP');
+                const extractData = await extractResp.json();
+                sessionId = extractData.session_id;
+
+                addAgentStatus('Agent 1: RFP Extractor', 'done', 100,
+                    `✓ Extracted RFP for <strong>${extractData.rfp.client_name || 'Client'}</strong><br/>
+                     Scope: ${extractData.rfp.scope_areas?.join(', ') || 'N/A'}`);
+
+                addMessage(`✓ RFP analysis complete! Found <strong>${extractData.rfp.scope_areas?.length || 0}</strong> scope areas.`);
+
+                // Show research button
+                const btn = document.createElement('button');
+                btn.className = 'send-btn';
+                btn.textContent = '🔍 Run Research & Web Search (Agents 2 & 3)';
+                btn.style.marginTop = '12px';
+                btn.onclick = runResearch;
+                chatArea.appendChild(btn);
+
+            } catch (error) {
+                addMessage(`❌ Error: ${error.message}`);
+            } finally {
+                sendBtn.disabled = false;
+                fileInput.value = '';
+            }
+        });
+
+        // =================== RESEARCH ===================
+        async function runResearch() {
+            if (!sessionId) return;
+
+            addMessage('Running research agents...');
+
+            try {
+                sendBtn.disabled = true;
+
+                // Agent 2
+                addAgentStatus('Agent 2: Knowledge Base Research', 'running', 30,
+                    'Searching knowledge base for relevant past work and credentials...');
+
+                await new Promise(r => setTimeout(r, 1200));
+
+                // Agent 3
+                addAgentStatus('Agent 2: Knowledge Base Research', 'done', 100, '✓ Found relevant case studies and credentials');
+                addAgentStatus('Agent 3: Web Search', 'running', 50, 'Researching client brand and market insights...');
+
+                await new Promise(r => setTimeout(r, 1500));
+
+                const researchResp = await fetch(`${API_BASE}/sessions/${sessionId}/research`, {
+                    method: 'POST'
+                });
+
+                if (!researchResp.ok) throw new Error('Research failed');
+                const researchData = await researchResp.json();
+
+                addAgentStatus('Agent 3: Web Search', 'done', 100, '✓ Brand research complete');
+
+                const evidenceCount = researchData.findings.reduce((sum, f) => sum + f.evidence.length, 0);
+                addMessage(
+                    `✓ Research complete!<br/>
+                    Found <strong>${evidenceCount}</strong> evidence items<br/>
+                    Suggested pricing: <strong>${researchData.costing_recommendation.recommended_model}</strong>`
+                );
+
+                // Show evidence selector
+                showEvidenceSelector(researchData);
+
+            } catch (error) {
+                addMessage(`❌ Error: ${error.message}`);
+            } finally {
+                sendBtn.disabled = false;
+            }
+        }
+
+        function showEvidenceSelector(researchData) {
+            const html = `
+                <div class="evidence-panel">
+                    <div style="font-weight: 600; margin-bottom: 12px;">Select Evidence to Use</div>
+                    ${researchData.findings.map((f, idx) => `
+                        <div>
+                            <div style="font-weight: 600; font-size: 13px; margin-bottom: 8px; color: var(--accent);">
+                                ${f.topic}
+                            </div>
+                            ${f.evidence.map((e, eidx) => `
+                                <div class="evidence-item">
+                                    <input type="checkbox" class="evidence-checkbox" checked
+                                           data-key="${e.doc_id}:${e.heading}" />
+                                    <div class="evidence-info">
+                                        <div class="evidence-title">${e.doc_id}</div>
+                                        <div class="evidence-meta">${e.heading}</div>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+
+            const div = document.createElement('div');
+            div.innerHTML = html;
+            chatArea.appendChild(div.firstElementChild);
+
+            const btn = document.createElement('button');
+            btn.className = 'send-btn';
+            btn.textContent = '➜ Generate Draft Proposal (Agent 4)';
+            btn.style.marginTop = '12px';
+            btn.onclick = () => runDraft(researchData);
+            chatArea.appendChild(btn);
+
+            chatArea.scrollTop = chatArea.scrollHeight;
+        }
+
+        // =================== DRAFT ===================
+        async function runDraft(researchData) {
+            if (!sessionId) return;
+
+            addMessage('Generating draft proposal with Agent 4...');
+
+            try {
+                sendBtn.disabled = true;
+
+                addAgentStatus('Agent 4: Draft Generator', 'running', 40,
+                    'Creating proposal sections from approved evidence...');
+
+                // Get selected evidence
+                const checkboxes = document.querySelectorAll('.evidence-checkbox:checked');
+                const selectedKeys = Array.from(checkboxes).map(cb => cb.dataset.key);
+
+                await new Promise(r => setTimeout(r, 1200));
+
+                // Select endpoint
+                await fetch(`${API_BASE}/sessions/${sessionId}/select`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        selected_evidence_keys: selectedKeys,
+                        costing_model: researchData.costing_recommendation.recommended_model
+                    })
+                });
+
+                await new Promise(r => setTimeout(r, 800));
+
+                // Draft endpoint
+                const draftResp = await fetch(`${API_BASE}/sessions/${sessionId}/draft`, {
+                    method: 'POST'
+                });
+
+                if (!draftResp.ok) throw new Error('Draft generation failed');
+                const draftData = await draftResp.json();
+
+                addAgentStatus('Agent 4: Draft Generator', 'done', 100,
+                    `✓ Generated <strong>${draftData.draft.sections.length}</strong> proposal sections`);
+
+                addMessage(
+                    `✓ Draft proposal ready!<br/>
+                    <strong>${draftData.draft.sections.length}</strong> sections created<br/>
+                    Using <strong>${selectedKeys.length}</strong> evidence items`
+                );
+
+                const btn = document.createElement('button');
+                btn.className = 'send-btn';
+                btn.textContent = '✨ Create Pitch Deck (Agent 5 & Deck Generator)';
+                btn.style.marginTop = '12px';
+                btn.onclick = () => runDeck();
+                chatArea.appendChild(btn);
+
+            } catch (error) {
+                addMessage(`❌ Error: ${error.message}`);
+            } finally {
+                sendBtn.disabled = false;
+            }
+        }
+
+        // =================== DECK ===================
+        async function runDeck() {
+            if (!sessionId) return;
+
+            addMessage('Creating pitch deck with creative storytelling...');
+
+            try {
+                sendBtn.disabled = true;
+
+                addAgentStatus('Agent 5: Storytelling', 'running', 30,
+                    'Crafting creative brand narrative and opening hook...');
+
+                await new Promise(r => setTimeout(r, 1500));
+
+                const storyResp = await fetch(`${API_BASE}/sessions/${sessionId}/storytelling`, {
+                    method: 'POST'
+                });
+
+                if (!storyResp.ok) throw new Error('Storytelling failed');
+                const storyData = await storyResp.json();
+
+                addAgentStatus('Agent 5: Storytelling', 'done', 100,
+                    `✓ Brand story created: "${storyData.brand_story.opening_hook.substring(0, 60)}..."`);
+
+                addAgentStatus('Deck Generator', 'running', 50,
+                    'Creating PowerPoint slides and final proposal...');
+
+                await new Promise(r => setTimeout(r, 1200));
+
+                const deckResp = await fetch(`${API_BASE}/sessions/${sessionId}/generate-deck`, {
+                    method: 'POST'
+                });
+
+                if (!deckResp.ok) throw new Error('Deck generation failed');
+
+                addAgentStatus('Deck Generator', 'done', 100, '✓ All files generated successfully');
+
+                addMessage(`✓ Your pitch package is ready!<br/>
+                    <strong>Opening Hook:</strong> "${storyData.brand_story.opening_hook}"`);
+
+                // Download buttons
+                const downloads = document.createElement('div');
+                downloads.style.display = 'flex';
+                downloads.style.gap = '8px';
+                downloads.style.marginTop = '12px';
+                downloads.style.flexWrap = 'wrap';
+
+                const files = [
+                    { label: '📄 Draft Proposal', url: `/sessions/${sessionId}/download` },
+                    { label: '🎨 PowerPoint Deck', url: `/sessions/${sessionId}/download-deck` },
+                    { label: '📋 Final Proposal', url: `/sessions/${sessionId}/download-proposal` }
+                ];
+
+                files.forEach(file => {
+                    const btn = document.createElement('a');
+                    btn.href = `${API_BASE}${file.url}`;
+                    btn.textContent = file.label;
+                    btn.className = 'send-btn';
+                    btn.style.textDecoration = 'none';
+                    btn.download = true;
+                    downloads.appendChild(btn);
+                });
+
+                chatArea.appendChild(downloads);
+                chatArea.scrollTop = chatArea.scrollHeight;
+
+            } catch (error) {
+                addMessage(`❌ Error: ${error.message}`);
+            } finally {
+                sendBtn.disabled = false;
+            }
+        }
+
+        // =================== KEYBOARD ===================
+        chatInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendBtn.click();
+            }
+        });
+    </script>
+</body>
+</html>
