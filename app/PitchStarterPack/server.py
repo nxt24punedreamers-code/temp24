@@ -22,6 +22,8 @@ from pipeline.agent1_extract import extract_rfp
 from pipeline.agent2_research import recommend_costing, research_topics
 from pipeline.agent3_websearch import research_brand
 from pipeline.agent4_draft import apply_section_edit, draft_proposal, edit_section
+from pipeline.agent5_storytelling import create_brand_story
+from pipeline.deckgen import generate_pitch_deck
 from pipeline.docgen import generate_docx
 from pipeline.schemas import (
     BrandInsight,
@@ -176,6 +178,70 @@ async def download_docx(session_id: str):
 @app.get("/sessions/{session_id}")
 async def get_session(session_id: str):
     return _get_session(session_id)
+
+
+@app.post("/sessions/{session_id}/storytelling")
+async def run_storytelling(session_id: str):
+    state = _get_session(session_id)
+    rfp = RFPExtraction.model_validate(state["rfp"])
+    draft = DraftProposal.model_validate(state["draft"])
+    brand = BrandInsight.model_validate(state.get("brand", {}))
+
+    story = create_brand_story(rfp, draft, brand)
+
+    state["brand_story"] = story.model_dump()
+    state["stage"] = "storytelling_done"
+    save_session(session_id, state)
+
+    return {"brand_story": state["brand_story"]}
+
+
+@app.post("/sessions/{session_id}/generate-deck")
+async def generate_deck(session_id: str):
+    state = _get_session(session_id)
+    rfp = RFPExtraction.model_validate(state["rfp"])
+    draft = DraftProposal.model_validate(state["draft"])
+    brand_story = state.get("brand_story")
+    costing = CostingRecommendation.model_validate(state.get("costing_decision", {}))
+    evidence = [EvidenceItem.model_validate(e) for e in state.get("selected_evidence", [])]
+
+    if not brand_story:
+        raise HTTPException(400, "Brand story not generated yet. Run /storytelling first.")
+
+    pptx_path = os.path.join(DRAFT_DIR, f"{session_id}_deck.pptx")
+    docx_path = os.path.join(DRAFT_DIR, f"{session_id}_proposal_final.docx")
+
+    from pipeline.agent5_storytelling import BrandStory
+    brand_story_obj = BrandStory.model_validate(brand_story)
+    generate_pitch_deck(pptx_path, docx_path, rfp, draft, brand_story_obj, costing, evidence)
+
+    s3.upload_file(pptx_path, f"decks/{session_id}/pitch_deck.pptx")
+    s3.upload_file(docx_path, f"proposals/{session_id}/proposal_final.docx")
+
+    state["pptx_path"] = pptx_path
+    state["proposal_docx_path"] = docx_path
+    state["stage"] = "deck_generated"
+    save_session(session_id, state)
+
+    return {"pptx_ready": True, "docx_ready": True, "files": {"pptx": pptx_path, "docx": docx_path}}
+
+
+@app.get("/sessions/{session_id}/download-deck")
+async def download_deck(session_id: str):
+    state = _get_session(session_id)
+    path = state.get("pptx_path")
+    if not path or not os.path.exists(path):
+        raise HTTPException(404, "no deck generated yet")
+    return FileResponse(path, filename="pitch_deck.pptx")
+
+
+@app.get("/sessions/{session_id}/download-proposal")
+async def download_proposal(session_id: str):
+    state = _get_session(session_id)
+    path = state.get("proposal_docx_path")
+    if not path or not os.path.exists(path):
+        raise HTTPException(404, "no proposal generated yet")
+    return FileResponse(path, filename="proposal_final.docx")
 
 
 @app.get("/health")
